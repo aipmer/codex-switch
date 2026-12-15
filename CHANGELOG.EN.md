@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-15
+
+### Changed
+
+- **openai default model `gpt-5.6-terra` → `gpt-6.3-astra`**: GPT-6.3 Astra has been the official bundled-catalog default since Codex CLI 0.177.3 (2026-12-11). The config template, the script's `DEF_MODEL`, and the history-rewrite mapping target are updated together; threads pinned to older gpt-series model names are flipped to the new default on switch, still at medium reasoning effort
+
 ## [1.6.1] - 2026-10-22
 
 ### Added

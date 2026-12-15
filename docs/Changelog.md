@@ -9,6 +9,12 @@
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-15
+
+### Changed
+
+- **openai 默认模型 `gpt-5.6-terra` → `gpt-6.3-astra`**：官方自 Codex CLI 0.177.3（2026-12-11）起把 GPT-6.3 Astra 设为内置模型目录默认。config 模板、脚本 `DEF_MODEL` 与历史改写映射目标同步更新；切换时旧 gpt 系钉死模型名的会话会自动翻转到新默认，强度仍为 medium
+
 ## [1.6.1] - 2026-10-22
 
 ### Added

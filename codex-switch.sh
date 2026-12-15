@@ -52,7 +52,7 @@ else
   FROM="openai"; TO="custom"
 fi
 case "$MODE" in
-  openai)   DEF_MODEL="gpt-5.6-terra" ;;
+  openai)   DEF_MODEL="gpt-6.3-astra" ;;
   kimi)     DEF_MODEL="k3" ;;
   deepseek) DEF_MODEL="deepseek-v4-flash" ;;
 esac
@@ -110,7 +110,7 @@ import os, re, sys, shutil
 mode, home, since = sys.argv[1], sys.argv[2], float(sys.argv[3])
 # 各供应商认识的模型名（不在白名单里的会被改写成默认名，按需修改）
 cfg = {
-    'openai':   (re.compile(r'^gpt-'), 'gpt-5.6-terra'),
+    'openai':   (re.compile(r'^gpt-'), 'gpt-6.3-astra'),
     'deepseek': (re.compile(r'^deepseek-'), 'deepseek-v4-flash'),
     'kimi':     (re.compile(r'^(kimi-|k3-)'), 'k3'),
 }
