@@ -6,9 +6,12 @@
 model_provider = "custom"
 model = "k3"
 model_reasoning_effort = "medium"
-disable_response_storage = true
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
+
+[features]
+# 与官方模式一致的实验性异步压缩路径；如出现异常可改回 false
+async_compaction = true
 
 # 可选：模型选择器目录，只放 Kimi 的模型。
 # model_catalog_json = "/absolute/path/to/model-catalog-kimi.json"

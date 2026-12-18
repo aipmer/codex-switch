@@ -1,8 +1,13 @@
 # Codex 官方模式配置模板
 # 只保留切换必需字段；你原有的 projects 信任列表、插件、notify 等个性化配置
 # 请自行合入（本脚本切换会整体覆盖 ~/.codex/config.toml，详见 README 注意事项）。
+# 新版 Codex 固定以 store=false 回放完整历史；disable_response_storage 已被上游移除，勿再配置。
 
 model = "gpt-6.3-astra"                 # 官方 0.177.3 起内置目录默认；可改成你账号可用的其他官方模型
 model_reasoning_effort = "medium"
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
+
+[features]
+# 实验性异步压缩路径（0.178.0-alpha.5 实测）；如出现异常可改回 false
+async_compaction = true

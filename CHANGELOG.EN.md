@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.3] - 2026-12-18
+
+### Fixed
+
+- **Responses replay continuation after model switches**: the openai / kimi templates now enable the experimental `async_compaction` path. Verified on Codex 0.178.0-alpha.5 by resuming a fork that references previously compacted history twice; the second run used `--strict-config`. This targets `Persisted response contains hosted-tool, compaction, or unverifiable hidden reasoning state that Rustponses cannot replay`. Histories exceeding the target model's hard context limit still require trimming or compaction
+
+### Changed
+
+- **Removed obsolete `disable_response_storage`**: upstream removed this option, and current Codex always replays full history with `store=false`; retaining the key only causes an `ignored` startup warning. The deepseek / kimi templates drop it, and the openai template documents the current behavior
+
 ## [1.6.2] - 2026-12-15
 
 ### Changed

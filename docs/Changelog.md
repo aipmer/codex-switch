@@ -9,6 +9,16 @@
 
 ## [Unreleased]
 
+## [1.6.3] - 2026-12-18
+
+### Fixed
+
+- **模型切换后的 Responses replay 续聊兼容**：openai / kimi 模板启用实验性 `async_compaction`，使用新版异步压缩路径。Codex 0.178.0-alpha.5 实测：对引用既有压缩历史的分叉会话连续续聊两次均成功，第二次以 `--strict-config` 运行；该修复针对 `Persisted response contains hosted-tool, compaction, or unverifiable hidden reasoning state that Rustponses cannot replay`。历史超过目标模型硬窗口时仍需修剪或压缩
+
+### Changed
+
+- **移除失效的 `disable_response_storage`**：上游已删除此配置项，新版 Codex 固定以 `store=false` 回放完整历史；继续保留只会在启动时产生 `ignored` 警告。deepseek / kimi 模板同步移除，openai 模板补充注释说明
+
 ## [1.6.2] - 2026-12-15
 
 ### Changed
