@@ -2,7 +2,8 @@
 # DeepSeek 的 /responses 端点实测兼容新版 Codex 请求（含 tool_search），无需本地路由。
 
 model_provider = "custom"
-model = "deepseek-v4-flash"           # 或 deepseek-v4-pro
+model = "deepseek-flash"               # V4.1 Flash（当前 1214 版）；或 deepseek-v4-pro
+                                       # 旧名 deepseek-v4-flash 仍被官方兼容路由，但建议用新名
 model_reasoning_effort = "medium"
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"

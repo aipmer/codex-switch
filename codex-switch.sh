@@ -52,13 +52,15 @@ else
   FROM="openai"; TO="custom"
 fi
 case "$MODE" in
-  openai)   DEF_MODEL="gpt-6.3-astra" ;;
-  kimi)     DEF_MODEL="k3" ;;
-  deepseek) DEF_MODEL="deepseek-v4-flash" ;;
+  openai)   DEF_MODEL="gpt-6.3-astra";  DEF_EFFORT="medium" ;;
+  # k3 / k3-256k 已于 2026-12-18 官方下线；K3.1 Pro 仅思考模式，官方档位 low/high/max
+  kimi)     DEF_MODEL="k3.1-pro";       DEF_EFFORT="high" ;;
+  deepseek) DEF_MODEL="deepseek-flash"; DEF_EFFORT="medium" ;;
 esac
-python3 - "$CODEX_HOME" "$FROM" "$TO" "$DEF_MODEL" <<'PYEOF'
+python3 - "$CODEX_HOME" "$FROM" "$TO" "$DEF_MODEL" "$DEF_EFFORT" <<'PYEOF'
 import sqlite3, sys, os, shutil
 home, frm, to, model = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+effort = sys.argv[5] if len(sys.argv) > 5 else 'medium'
 db = os.path.join(home, 'state_5.sqlite')
 if not os.path.exists(db):
     print("未找到 state_5.sqlite，跳过"); raise SystemExit
@@ -66,8 +68,8 @@ shutil.copy(db, db + '.bak-switch')
 con = sqlite3.connect(db)
 cur = con.execute("update threads set model_provider=? where model_provider=?", (to, frm))
 print(f"已更新 {cur.rowcount} 条会话标记: {frm} -> {to}")
-cur2 = con.execute("update threads set model=?, reasoning_effort='medium'", (model,))
-print(f"已预设 {cur2.rowcount} 条会话的默认模型: {model}（强度 medium）")
+cur2 = con.execute("update threads set model=?, reasoning_effort=?", (model, effort))
+print(f"已预设 {cur2.rowcount} 条会话的默认模型: {model}（强度 {effort}）")
 con.commit(); con.close()
 PYEOF
 
@@ -93,7 +95,7 @@ PYEOF
 # 增量改写：两趟改写各自记录上次处理时间，只扫之后变动过的文件。
 # 改写均为幂等，归档会话处理一次即不再变化，活跃会话只补扫新增部分
 # （2026-09-18 改造：全量扫描让切换随会话积累越来越慢）。
-MARKER_MODEL="$CODEX_HOME/.switch-rewrite-marker-model"
+MARKER_MODEL="$CODEX_HOME/.switch-rewrite-marker-model-v3"  # v3: 2026-12-19 K3 下线迁移 k3.1-pro + deepseek-flash 改名，强制全量重扫一次
 MARKER_REASONING="$CODEX_HOME/.switch-rewrite-marker-reasoning"
 SINCE_MODEL=$(cat "$MARKER_MODEL" 2>/dev/null || echo 0)
 SINCE_REASONING=$(cat "$MARKER_REASONING" 2>/dev/null || echo 0)
@@ -111,8 +113,10 @@ mode, home, since = sys.argv[1], sys.argv[2], float(sys.argv[3])
 # 各供应商认识的模型名（不在白名单里的会被改写成默认名，按需修改）
 cfg = {
     'openai':   (re.compile(r'^gpt-'), 'gpt-6.3-astra'),
-    'deepseek': (re.compile(r'^deepseek-'), 'deepseek-v4-flash'),
-    'kimi':     (re.compile(r'^(kimi-|k3-)'), 'k3'),
+    'deepseek': (re.compile(r'^deepseek-'), 'deepseek-flash'),
+    # kimi 白名单只保留仍在服役的名字：k3 / k3-256k 已于 2026-12-18 下线，
+    # 故意不匹配，让历史会话里的旧名被改写成 k3.1-pro（否则续聊 compact 报模型不存在）
+    'kimi':     (re.compile(r'^(kimi-|k3\.1-pro)'), 'k3.1-pro'),
 }
 keep, default = cfg[mode]
 pat = re.compile(r'"model":"([^"]+)"')

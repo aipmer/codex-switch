@@ -4,8 +4,12 @@
 # 安装方法见 README「Kimi 本地路由」一节。
 
 model_provider = "custom"
-model = "k3"
-model_reasoning_effort = "medium"
+# k3 / k3-256k 已于 2026-12-18 被官方下线，迁移到 K3.1 Pro。
+# K3.1 Pro 仅支持思考模式（关闭思考会被 400 拒绝），官方档位 low / high / max，
+# Codex 侧的 xhigh 会被官方映射为 max；需要更快输出可改用 k3.1-pro-highspeed
+# （高速版额度消耗约 2 倍）。追求更低门槛可用 kimi-for-coding（K2.8 Preview）。
+model = "k3.1-pro"
+model_reasoning_effort = "high"
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
 

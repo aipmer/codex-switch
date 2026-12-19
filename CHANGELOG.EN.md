@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-19
+
+### Changed
+
+- **kimi default model `k3` → `k3.1-pro` (K3.1 Pro, up to 1M context)**: Kimi retired `k3` and `k3-256k` on 2026-12-18 20:00 (UTC+8), making K3.1 Pro the new flagship. K3.1 Pro is **thinking-only** (requests with thinking disabled are rejected with HTTP 400); official tiers are low / high / max (default max), and Codex's xhigh is mapped to max. The config template's default effort moves from medium to **high**, and the script now presets effort per mode (`DEF_EFFORT`) — openai / deepseek stay at medium. For faster output use `k3.1-pro-highspeed` (~2–3× speed, ~2× quota cost); for a lower membership bar use `kimi-for-coding` (K2.8 Preview)
+- **Automatic history migration to K3.1 Pro**: the kimi rewrite whitelist tightens from `^(kimi-|k3-)` to `^(kimi-|k3\.1-pro)`, so the retired `k3` / `k3-256k` names are no longer considered valid and are rewritten to `k3.1-pro` on switch — otherwise resume-time compaction would keep calling a retired model. The model-rewrite marker moves to `-model-v3`, forcing one full rescan on the first switch after upgrading (verified locally: 988 rollout files and 1988 thread rows migrated)
+- **deepseek default model renamed `deepseek-v4-flash` → `deepseek-flash`**: after the V4.1 Flash 1017 and 1214 upgrades, the official model name is `deepseek-flash` (the old name is still routed for compatibility, but migrating is recommended); API usage and pricing are unchanged. `deepseek-v4-pro` keeps its name and remains the latest V4 Pro. Historical `deepseek-v4-flash` entries are normalized to the new name on switch
+
 ## [1.6.3] - 2026-12-18
 
 ### Fixed

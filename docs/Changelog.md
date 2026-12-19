@@ -9,6 +9,14 @@
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-19
+
+### Changed
+
+- **kimi 默认模型 `k3` → `k3.1-pro`（K3.1 Pro，最高 1M 上下文）**：Kimi 官方于 2026-12-18 20:00 下线 `k3` 与 `k3-256k`，K3.1 Pro 成为新旗舰。K3.1 Pro **仅支持思考模式**（关闭思考的请求会被 400 拒绝），官方档位 low / high / max，默认 max；Codex 侧的 xhigh 会被官方映射为 max。config 模板默认强度相应从 medium 提到 **high**，脚本新增按模式预设强度（`DEF_EFFORT`），openai / deepseek 仍为 medium。需要更快输出可手动改 `k3.1-pro-highspeed`（速度约 2–3 倍、额度消耗约 2 倍），更低门槛可选 `kimi-for-coding`（K2.8 Preview）
+- **历史会话自动迁移到 K3.1 Pro**：kimi 改写白名单从 `^(kimi-|k3-)` 收紧为 `^(kimi-|k3\.1-pro)`——已下线的 `k3` / `k3-256k` 不再被视为合法名，切换时统一改写成 `k3.1-pro`，避免续聊 compact 拿着下线模型名报错。模型名改写标记升级为 `-model-v3`，升级后首次切换强制全量重扫一次（本机实测 988 个会话文件、1988 条 threads 记录完成迁移）
+- **deepseek 默认模型改名 `deepseek-v4-flash` → `deepseek-flash`**：DeepSeek V4.1 Flash 历经 1017、1214 两次升级，官方新名为 `deepseek-flash`（旧名仍被兼容路由，但建议迁移），API 调用方式与价格不变；`deepseek-v4-pro` 名字不变、仍是 V4 Pro 最新版。切换时历史里的 `deepseek-v4-flash` 会自动归一到新名
+
 ## [1.6.3] - 2026-12-18
 
 ### Fixed

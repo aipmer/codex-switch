@@ -24,7 +24,7 @@ macOS 下 Codex（ChatGPT 桌面应用内置 CLI）的**多供应商一键切换
   4. **分叉会话 history_base 重映射**：分叉（fork）会话文件头内嵌 `history_base.end_byte_offset`，指向源 rollout 文件的字节位置；原地改写源文件后偏移越界，App 报 `invalid paginated history lineage: cutoff byte offset is past the source rollout`、对话无法打开（该偏移存在 jsonl 里而非数据库，失效缓存救不了）。`remap-history-base.py` 按 `end_ordinal_exclusive` 在源文件中重新定位同一行并把 cutoff 更新为当前字节偏移，支持多级分叉链，幂等可反复运行；每次切换自动调用，也可独立运行 `python3 remap-history-base.py ~/.codex` 修复存量。2026-10-21 起兼容 `.jsonl.zst` 压缩源：App 0.163.x 对压缩源按**压缩后字节数**校验偏移，源一旦被维护任务压成 `.zst` 必然越界（症状：打开会话反复重新连接、标签页提示无法打开文件），脚本会先把压缩源解压回 `.jsonl` 再计算偏移（原文件留 `.zst.bak-lineage` 备份），App 再次压缩则下次运行自动自愈。
   5. **新版 Responses 续聊与压缩兼容**（v1.6.3）：新版 Codex 固定使用 `store=false` 并回放完整历史，`disable_response_storage` 已被上游移除；第三方模板已删除该失效键，openai / kimi 模板启用实验性 `async_compaction`。Codex 0.178.0-alpha.5 实测：对引用既有压缩历史的分叉会话连续续聊两次均成功，第二次以 `--strict-config` 运行。该修复针对 `Rustponses cannot replay`；历史超过目标模型硬窗口时仍需修剪或压缩。上游依据：[PR #3212](https://github.com/openai/codex/pull/3212)、[Issue #46470](https://github.com/openai/codex/issues/46470)。
 - **增量 + 流式改写**（2026-09-18）：两趟改写各记录独立的处理时间戳，只扫上次处理后变动过的文件（归档会话处理一次即永久跳过）；全程逐行流式读写，不再把整个文件读进内存。切换耗时不再随会话积累增长（实测会话库 14 GB / 448 个文件、单文件最大 464 MB 的场景）。升级后首次切换会做最后一次全量扫描建立基线。
-- **默认模型预设**（2026-09-18）：切换后无需在界面重新选择模型——openai→`gpt-6.3-astra`（官方 0.177.3 起内置目录默认，v1.6.2 起；旧名 `gpt-5.6-terra` 等 gpt 系钉死值会被自动改写）、kimi→`k3`（K3 1M，2026-10-22 起；旧名 `k3-256k` 会被自动改写）、deepseek→`deepseek-v4-flash`，强度统一 medium。除写入 config 的新会话默认值外，还会翻转 `threads` 表中每个会话钉死的 `model` / `reasoning_effort`，否则打开旧会话仍用旧模型执行失败（按需修改脚本里的 `DEF_MODEL` 与各 config 模板的 `model` 字段）。
+- **默认模型预设**（2026-09-18）：切换后无需在界面重新选择模型——openai→`gpt-6.3-astra`（官方 0.177.3 起内置目录默认，v1.6.2 起；旧名 `gpt-5.6-terra` 等 gpt 系钉死值会被自动改写）、kimi→`k3.1-pro` / high（v1.7.0 起；`k3`、`k3-256k` 已于 2026-12-18 被官方下线，历史会话里的旧名会被自动改写为 `k3.1-pro`，K3.1 Pro 仅支持思考模式，官方档位 low/high/max，Codex 侧 xhigh 映射 max）、deepseek→`deepseek-flash`（v1.7.0 起用官方新名，旧名 `deepseek-v4-flash` 仍被兼容路由）。除写入 config 的新会话默认值外，还会翻转 `threads` 表中每个会话钉死的 `model` / `reasoning_effort`，否则打开旧会话仍用旧模型执行失败（按需修改脚本里的 `DEF_MODEL` 与各 config 模板的 `model` 字段）。
 - **巨型会话智能修剪**（2026-10-21，`trim-rollout-output.py`）：长期使用的会话续聊时报 `Your input exceeds the context window of this model`，因为 App 把全量历史回放给模型。体积大头不是对话文字而是历年的工具输出（图像生成 base64、MCP 工具输出、命令回显、粘贴的 base64 图片、compacted 窗口记录里的 `guardian_history` 审查副本——实测一个 2.7MB 窗口记录里回放正文仅 66KB、审查副本占 2.2MB）。本工具只裁旧工具输出与粘贴大文件，user/assistant 消息文字一律不动，模型仍记得「做过什么、结论是什么」；base64 图片换 1x1 占位图保持结构合法，超长文本保留开头 500 字符加占位说明，文件尾部 2MB 最近工作区文字不动（compacted 窗口记录除外；v1.5.2 起保护区内的 base64 图片也会换占位图——图片是纯体积，上下文由文字承载），原文件自动备份 `.bak-trim-<时间戳>` 并失效相关线程投影缓存。修剪改变字节偏移，**运行后必须再跑 `remap-history-base.py`**。实测 20.8MB 会话剪到 7.6MB，回放负载从 ~2.7MB 降到 ~181KB。用法：`python3 trim-rollout-output.py <rollout.jsonl> [--keep-recent-mb 2] [--max-field-chars 4000] [--force]`。**7 天保护期**（v1.6.1）：按文件名 `rollout-YYYY-MM-DD` 解析创建日期，不足 7 天的会话默认拒绝修剪（近期历史仍活跃，误裁代价高），确需修剪加 `--force`；**例外**——回放负载（最新 compacted 窗口 + 尾部）估算超 1M token 窗口的年轻会话属超限救援，自动放行（不剪根本跑不起来）
 - 所有改写/清理前自动留首次备份（`.bak-model` / `.bak-reasoning` / `.bak-switch`）
 - 如已安装 CC Switch，自动同步其「使用中」标记（仅作面板展示）
@@ -74,7 +74,7 @@ Codex 的内嵌浏览器 / Computer Use 是 OpenAI 云端服务，第三方模�
 
 ## 模型目录分家（可选但推荐）
 
-若两套第三方配置共用一份模型目录（`model_catalog_json`），Codex 界面的模型选择器会把两家的模型全列出来——在 DeepSeek 模式选到 Kimi 模型会请求被拒。建议拆成两份各指各的：DeepSeek 模式只显示 `deepseek-v4-flash / deepseek-v4-pro`，Kimi 模式只显示 `kimi-for-coding / k3` 等。
+若两套第三方配置共用一份模型目录（`model_catalog_json`），Codex 界面的模型选择器会把两家的模型全列出来——在 DeepSeek 模式选到 Kimi 模型会请求被拒。建议拆成两份各指各的：DeepSeek 模式只显示 `deepseek-flash / deepseek-v4-pro`，Kimi 模式只显示 `k3.1-pro / k3.1-pro-highspeed / kimi-for-coding` 等。
 
 目录文件可用 `codex debug models` 的输出生成，再按供应商拆分后分别在 `config-deepseek.toml` / `config-kimi.toml` 里用 `model_catalog_json` 指向。
 
@@ -82,7 +82,7 @@ Codex 的内嵌浏览器 / Computer Use 是 OpenAI 云端服务，第三方模�
 
 - **切换会整体覆盖 `~/.codex/config.toml`**：请把 projects 信任列表、插件、notify 等个性化配置合并进本仓库的三个模板，否则切换后丢失
 - 改写以切换时刻为准，切换后新产生的会话天然是当前模型名，无需处理
-- 官方↔第三方来回切换时模型名会被来回改写（如 gpt-5.6-luna → deepseek-v4-flash → gpt-5.6-sol），归属精度有损失但不影响功能，原始值在 `.bak-model` 里
+- 官方↔第三方来回切换时模型名会被来回改写（如 gpt-5.6-luna → deepseek-flash → gpt-5.6-sol），归属精度有损失但不影响功能，原始值在 `.bak-model` 里
 - 剥离 reasoning 后这些会话的 reasoning 正文不可恢复（`.bak-reasoning` 有原始文件）；再切回第三方时这些 reasoning 项只剩空 summary，DeepSeek/Kimi 侧对此容错，实测不受影响
 - 会话已归档时需先 `codex unarchive <会话ID>` 再续聊
 
